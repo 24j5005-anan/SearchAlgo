@@ -12,7 +12,7 @@
 </head>
 <body>
 <header><h1>SearchAlgo</h1><p>カードをめくって探索アルゴリズムを学ぼう</p></header>
-<nav id="navigation" aria-label="学習メニュー"><button data-page="home">ホーム</button><button data-page="pre">学習前評価</button><button data-page="tutorial">使い方</button><button data-page="lesson">解説</button><button data-page="practice">カード操作</button><button data-page="race">同時比較</button><button data-page="build">手順構築</button><button data-page="post">学習後評価</button><button data-page="results">学習結果</button></nav>
+<nav id="navigation" aria-label="学習メニュー"><button data-page="home">ホーム</button><button data-page="pre">学習前評価</button><button data-page="tutorial">使い方</button><button data-page="lesson">解説</button><button data-page="practice">カード操作</button><button data-page="race">同時比較</button><button data-page="build">手順構築</button><button data-page="choice">探索方法の選択</button><button data-page="post">学習後評価</button><button data-page="review">復習後評価</button><button data-page="results">学習結果</button></nav>
 <main>
 <div id="learning-page" hidden></div>
 <div id="practice-page" hidden>
@@ -22,6 +22,7 @@
 <label>カード枚数<select id="count"><option>7</option><option>15</option><option>31</option></select></label>
 <label>配置<select id="arrangement" aria-describedby="arrangement-note"><option value="asc">昇順</option><option value="desc">降順</option><option value="random">ランダム</option></select></label>
 <p id="arrangement-note" class="arrangement-note" aria-live="polite"></p>
+<label class="program-toggle"><input type="checkbox" id="program-toggle" aria-controls="program-panel"> プログラム表示 ON/OFF</label><p id="program-note" class="arrangement-note">手順テストではプログラムを表示しません。</p>
 <button id="new">新しい問題</button><button id="reset">同じ問題をやり直す</button>
 </section>
 <section class="panel"><h2 id="heading"></h2><p id="description"></p>
@@ -30,7 +31,7 @@
 <div id="success-banner" class="success-banner" role="status" hidden><strong>✓ 正解！</strong><span>目標値が存在しないことを正しく判断できました。</span></div>
 <p id="message" role="status" aria-live="polite"></p>
 <div class="actions"><button id="back">1ステップ戻る</button><label>再生速度<select id="speed"><option value="1600">ゆっくり</option><option value="850" selected>標準</option><option value="350">速い</option></select></label><button id="step">1ステップ進める</button><button id="play">自動再生</button><button id="stop">停止</button><button id="hint">ヒント</button><button id="absent">見つからないと回答</button></div>
-<ol id="history" class="history"></ol></section>
+<ol id="history" class="history"></ol><div id="program-panel" class="program-panel" hidden><h3>カード操作とプログラムの対応</h3><p>配列の添字は0から始まります。カード番号は添字＋1です。1回の比較に対応する処理をまとめて強調します。</p><div id="program-vars" class="program-vars"></div><div id="program-code" class="program-code"></div><p id="program-status" role="status"></p></div></section>
 <section class="panel"><h2>探索方法を比較する</h2><p>同じ整列済みデータ・同じ探索対象で比較します。ランダム配置では比較できません。</p><div id="comparison"></div><button id="compare">比較結果を表示</button></section>
 <section class="panel"><h2>自分の言葉で説明しよう</h2><label for="explanation">どのような順番で探索し、どのような条件で終了するか説明してください。</label><textarea id="explanation" rows="4"></textarea><button id="save">説明を記録</button><p id="saved" role="status"></p></section>
 <section class="panel"><h2>学習記録</h2><p>操作履歴はこのページ内で保持されます。終了前にCSVを保存してください。</p><button id="export">学習記録をCSV出力</button></section>
