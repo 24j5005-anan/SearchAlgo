@@ -119,11 +119,12 @@ function assessment(p,phase,onNext,navigate){
  function summary(){
  area.replaceChildren();
  if(pre){status.textContent="学習前評価は提出済みです。";btn(area,"次へ：チュートリアル",onNext);return;}
- status.textContent="学習前："+assessments.pre+" / "+total+" 点　学習後："+assessments.post+" / "+total+" 点　得点差："+(assessments.post-assessments.pre)+" 点";
+ status.textContent="学習前："+(assessments.pre===null?"未回答":assessments.pre+" / "+total+" 点")+"　学習後："+assessments.post+" / "+total+" 点"+(assessments.pre===null?"　得点差：算出不可":"　得点差："+(assessments.post-assessments.pre)+" 点");
  items.forEach((q,i)=>{const row=el("div",undefined,area,"review-item");const correct=assessmentAnswers.post[i]===q[2];el("strong",(i+1)+". "+q[0]+"："+(correct?"正解":"不正解"),row,correct?"good":"bad");el("p","あなたの回答："+q[1][assessmentAnswers.post[i]]+" ／ 正解："+q[1][q[2]],row);el("p",q[3],row);});
  recommendations(area,navigate);el("p","前後で同じ学習目標を測定しますが、異なる設問の難易度が等しいかは未検証のため、得点差は参考値です。",area);btn(area,"次へ：学習結果",onNext);
  }
- if(!pre&&assessments.pre===null){status.textContent="先に学習前評価を受けてください。";return;}
+ if(!developmentMode&&!pre&&assessments.pre===null){status.textContent="先に学習前評価を受けてください。";return;}
+ if(developmentMode){btn(p,"この評価をリセット",()=>{assessments[phase]=null;assessmentAnswers[phase]=[];if(!pre)forms.post=groups.map(g=>g.items[1+Math.floor(Math.random()*(g.items.length-1))]);record("development_assessment_reset","","",phase);navigate(phase);});}
  if(assessments[phase]!==null){summary();return;}
  status.textContent=pre?"学習前評価（未提出）":"学習後評価（未提出）";
  const form=el("form",undefined,area);
@@ -132,6 +133,6 @@ function assessment(p,phase,onNext,navigate){
 }
 function explanation(p){el("h3","説明の自己評価",p);el("p","保存済みの自由記述を読み直し、以下の観点を自分で確認します。自動採点ではありません。",p);const saved=logs.filter(r=>r[6]==="explanation").at(-1);el("p",saved?saved[12]:"自由記述はまだ保存されていません。カード操作ページで記述してください。",p,"callout");const checks=["最初に確認する位置を書いた","一致しないときの処理を書いた","探索の終了条件を書いた","整列の必要性や理由を書いた"].map(t=>{const l=el("label",undefined,p,"assessment-option"),x=el("input",undefined,l);x.type="checkbox";l.append(document.createTextNode(t));return x;});const b=btn(p,"自己評価を保存",()=>{const answers=checks.map(x=>x.checked);record("explanation_review","","",JSON.stringify({answers,score:answers.filter(Boolean).length,total:4,explanation:saved[12]}));msg.textContent="自己評価を記録しました。";});b.disabled=!saved;const msg=el("p",undefined,p);}
 function renderPage(name,p,onNext,navigate){if(name==="race")race(p);if(name==="build")rulePage(p);if(name==="pre"||name==="post")assessment(p,name,onNext,navigate);}
-function results(p,navigate){el("h3","発展学習の記録",p);for(const [key,label] of [["race_complete","同時比較の完了"],["build_check","手順構築の検証"],["explanation_review","説明の自己評価"]])el("p",label+"："+logs.filter(r=>r[6]===key).length+"回",p);el("p","学習前："+(assessments.pre===null?"未回答":assessments.pre+"/6")+"　学習後："+(assessments.post===null?"未回答":assessments.post+"/6")+(assessments.post!==null?"　得点差："+(assessments.post-assessments.pre):""),p);recommendations(p,navigate);explanation(p);}
+function results(p,navigate){el("h3","発展学習の記録",p);for(const [key,label] of [["race_complete","同時比較の完了"],["build_check","手順構築の検証"],["explanation_review","説明の自己評価"]])el("p",label+"："+logs.filter(r=>r[6]===key).length+"回",p);el("p","学習前："+(assessments.pre===null?"未回答":assessments.pre+"/6")+"　学習後："+(assessments.post===null?"未回答":assessments.post+"/6")+(assessments.post!==null&&assessments.pre!==null?"　得点差："+(assessments.post-assessments.pre):""),p);recommendations(p,navigate);explanation(p);}
 return {renderPage,stop:stopAdvanced,results,trace,hasPre:()=>assessments.pre!==null,hasPost:()=>assessments.post!==null};
 })();
