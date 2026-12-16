@@ -32,7 +32,7 @@ function race(p){
 const labels={first:"先頭を確認",middle:"中央を確認",stop:"発見して終了",continue:"次へ進む",next:"次の位置へ進む",right:"右側に絞る",left:"左側に絞る",stay:"範囲を変えない",abort:"探索を打ち切る"};
 function rulePage(p,debug){
  el("p",debug?"誤りを含む二分探索を実行して、失敗の原因を調べ、命令を修正してください。":"命令ブロックを選んで探索アルゴリズムを組み立てます。条件に応じて選んだ命令が実際に実行されます。",p);
- const kind=debug?null:select(p,"アルゴリズム",[["linear","線形探索"],["binary","二分探索"]]);const block=el("div",undefined,p,"rule-blocks"),out=el("div",undefined,p);let controls={};
+ const kind=debug?null:select(p,"アルゴリズム",[["linear","線形探索"],["binary","二分探索"]]);const block=el("div",undefined,p,"rule-blocks"),runArea=el("div",undefined,p,"actions"),out=el("div",undefined,p);let controls={};
  function build(){block.replaceChildren();out.replaceChildren();controls={};const k=debug?"binary":kind.value;el("h3","候補がある間、繰り返す",block);
  const add=(key,title,choices,initial)=>{const row=el("div",undefined,block,"rule-block");const s=select(row,title,choices.map(x=>[x,labels[x]]));s.value=initial;controls[key]=s;};
  add("pick","確認する位置",["first","middle"],debug?"middle":"first");
@@ -41,7 +41,7 @@ function rulePage(p,debug){
  el("p","範囲が空になったら「見つからない」で終了",block);
  }
  if(kind)kind.onchange=build;build();
- btn(p,"実行して検証",()=>{out.replaceChildren();const k=debug?"binary":kind.value,rules=Object.fromEntries(Object.entries(controls).map(([key,s])=>[key,s.value]));
+ btn(runArea,"実行して検証",()=>{out.replaceChildren();const k=debug?"binary":kind.value,rules=Object.fromEntries(Object.entries(controls).map(([key,s])=>[key,s.value]));
  const cases=[31,3,18,42,20,0,50];let pass=0;
  for(const goal of cases){const t=trace(sample,goal,k,rules),ref=trace(sample,goal,k);const ok=t.valid&&t.found===ref.found&&t.steps.map(s=>s.i).join(",")===ref.steps.map(s=>s.i).join(",");if(ok)pass++;
  el("h3","目標 "+goal+"："+(ok?"正しい手順":"要修正"),out,ok?"good":"bad");cards(out,sample,t.steps,t.steps.length,goal);el("p",t.steps.map(s=>s.v).join(" → ")+" ／ "+t.status,out);}
@@ -55,11 +55,27 @@ const assessmentItems=[
 ["探索対象が存在しないと判断する条件",["最初の不一致","候補範囲が空","2回比較した"],1],
 ["15枚での二分探索の最大比較回数",["4回","8回","15回"],0]
 ];
-const assessments={pre:null,post:null};
-function assessment(p){el("p","学習前と学習後に回答します。各6問・同じ設問で、学習前は正答を開示しません。得点差は参考値であり、反復による記憶の影響があります。",p);const status=el("p",undefined,p);const area=el("div",undefined,p);function statusUpdate(){status.textContent="学習前："+(assessments.pre===null?"未回答":assessments.pre+" / 6")+"　学習後："+(assessments.post===null?"未回答":assessments.post+" / 6")+(assessments.post!==null?"　得点差："+(assessments.post-assessments.pre):"");pre.disabled=assessments.pre!==null;post.disabled=assessments.pre===null||assessments.post!==null;}function begin(phase){area.replaceChildren();const form=el("form",undefined,area);assessmentItems.forEach((q,i)=>{const fs=el("fieldset",undefined,form,"review-item");el("legend",(i+1)+". "+q[0],fs);q[1].forEach((v,j)=>{const l=el("label",undefined,fs,"assessment-option");const input=el("input",undefined,l);input.type="radio";input.name="assessment-"+i;input.value=j;input.required=true;l.append(document.createTextNode(v));});});const submit=el("button","提出",form);submit.type="submit";form.onsubmit=e=>{e.preventDefault();const a=assessmentItems.map((q,i)=>Number(form.querySelector('input[name="assessment-'+i+'"]:checked').value));const score=a.filter((v,i)=>v===assessmentItems[i][2]).length;assessments[phase]=score;record("assessment_"+phase,"","",JSON.stringify({score,total:6,answers:a}));area.replaceChildren();if(phase==="post")assessmentItems.forEach((q,i)=>el("p",q[0]+"：正解 "+q[1][q[2]],area));else el("p","学習前評価を記録しました。教材の学習に進んでください。",area);statusUpdate();};}
- const a=el("div",undefined,p,"actions"),pre=btn(a,"学習前テスト",()=>begin("pre")),post=btn(a,"学習後テスト",()=>begin("post"));statusUpdate();}
+const assessments={pre:null,post:null},assessmentAnswers={pre:[],post:[]};
+function assessment(p,phase,onNext){
+ const pre=phase==="pre";
+ el("p",pre?"教材を見る前に、現在の理解度を確認しましょう。全6問です。提出後は正解を表示せず、チュートリアルへ進みます。":"すべての学習を終えたら、理解度を確認しましょう。全6問です。提出後に正解と学習前後の得点差を確認できます。",p);
+ const status=el("p",undefined,p,"callout"),area=el("div",undefined,p);
+ function summary(){
+  area.replaceChildren();
+  if(pre){status.textContent="学習前評価は提出済みです。";btn(area,"次へ：チュートリアル",onNext);return;}
+  status.textContent="学習前："+assessments.pre+" / 6 点　学習後："+assessments.post+" / 6 点　得点差："+(assessments.post-assessments.pre)+" 点";
+  assessmentItems.forEach((q,i)=>{const row=el("div",undefined,area,"review-item");const correct=assessmentAnswers.post[i]===q[2];el("strong",(i+1)+". "+q[0]+"："+(correct?"正解":"不正解"),row,correct?"good":"bad");el("p","あなたの回答："+q[1][assessmentAnswers.post[i]]+" ／ 正解："+q[1][q[2]],row);});
+  el("p","同一設問による比較のため、記憶による影響を含む参考値です。",area);btn(area,"次へ：学習結果",onNext);
+ }
+ if(!pre&&assessments.pre===null){status.textContent="先に学習前評価を受けてください。";return;}
+ if(assessments[phase]!==null){summary();return;}
+ status.textContent=pre?"学習前評価（未提出）":"学習後評価（未提出）";
+ const form=el("form",undefined,area);
+ assessmentItems.forEach((q,i)=>{const fs=el("fieldset",undefined,form,"review-item");el("legend",(i+1)+". "+q[0],fs);q[1].forEach((v,j)=>{const l=el("label",undefined,fs,"assessment-option"),input=el("input",undefined,l);input.type="radio";input.name="assessment-"+i;input.value=j;input.required=true;l.append(document.createTextNode(v));});});
+ const submit=el("button","提出する",form);submit.type="submit";form.onsubmit=e=>{e.preventDefault();if(assessments[phase]!==null)return;const a=assessmentItems.map((q,i)=>Number(form.querySelector('input[name="assessment-'+i+'"]:checked').value));const score=a.filter((v,i)=>v===assessmentItems[i][2]).length;assessments[phase]=score;assessmentAnswers[phase]=a;record("assessment_"+phase,"","",JSON.stringify({score,total:6,answers:a}));summary();};
+}
 function explanation(p){el("h3","説明の自己評価",p);el("p","保存済みの自由記述を読み直し、以下の観点を自分で確認します。自動採点ではありません。",p);const saved=logs.filter(r=>r[6]==="explanation").at(-1);el("p",saved?saved[12]:"自由記述はまだ保存されていません。カード操作ページで記述してください。",p,"callout");const checks=["最初に確認する位置を書いた","一致しないときの処理を書いた","探索の終了条件を書いた","整列の必要性や理由を書いた"].map(t=>{const l=el("label",undefined,p,"assessment-option"),x=el("input",undefined,l);x.type="checkbox";l.append(document.createTextNode(t));return x;});const b=btn(p,"自己評価を保存",()=>{const answers=checks.map(x=>x.checked);record("explanation_review","","",JSON.stringify({answers,score:answers.filter(Boolean).length,total:4,explanation:saved[12]}));msg.textContent="自己評価を記録しました。";});b.disabled=!saved;const msg=el("p",undefined,p);}
-function renderPage(name,p){if(name==="race")race(p);if(name==="build")rulePage(p,false);if(name==="debug")rulePage(p,true);if(name==="assessment")assessment(p);}
+function renderPage(name,p,onNext){if(name==="race")race(p);if(name==="build")rulePage(p,false);if(name==="debug")rulePage(p,true);if(name==="pre"||name==="post")assessment(p,name,onNext);}
 function results(p){el("h3","発展学習の記録",p);for(const [key,label] of [["race_complete","同時比較の完了"],["build_check","手順構築の検証"],["debug_check","誤り修正の検証"],["explanation_review","説明の自己評価"]])el("p",label+"："+logs.filter(r=>r[6]===key).length+"回",p);el("p","学習前："+(assessments.pre===null?"未回答":assessments.pre+"/6")+"　学習後："+(assessments.post===null?"未回答":assessments.post+"/6")+(assessments.post!==null?"　得点差："+(assessments.post-assessments.pre):""),p);explanation(p);}
-return {renderPage,stop:stopAdvanced,results,trace};
+return {renderPage,stop:stopAdvanced,results,trace,hasPre:()=>assessments.pre!==null,hasPost:()=>assessments.post!==null};
 })();
