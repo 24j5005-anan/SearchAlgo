@@ -32,7 +32,7 @@ function results(){const s=panel("学習結果");const last=attempts.at(-1);cons
 // The tour is read-only: it highlights the real controls without changing the exercise.
 const tourItems=[
 ["#algorithm","アルゴリズム","線形探索は先頭から順番に確認し、二分探索は整列済みデータの中央から範囲を絞ります。切り替えると同じ問題を最初から始めます。"],
-["#mode","操作モード","練習：自分でカードを選び、誤操作への助言やヒントを利用します。自動実演：システムが正しい手順を実行します。手順テスト：範囲・ヒントを非表示にして操作を評価し、手順を誤ると終了します。切り替えると同じ問題を最初から始めます。"],
+["#mode","操作モード","練習：自分でカードを選び、誤操作への助言やヒントを利用します。\n自動実演：システムが正しい手順を実行します。\n手順テスト：範囲・ヒントを非表示にして操作を評価し、手順を誤ると終了します。\n\n切り替えると同じ問題を最初から始めます。"],
 ["#count","カード枚数","7・15・31枚から選べます。枚数を増やすと比較回数の違いを確認できます。変更すると新しい問題が生成されます。"],
 ["#new","新しい問題","カードの値と目標値を新しく生成します。目標値がカード内に存在しない問題も出題されます。"],
 ["#reset","同じ問題をやり直す","カードの値と目標値は維持したまま、カードを裏返し、比較回数・誤操作回数を0に戻します。別の方法を試したいときに便利です。"],
@@ -58,7 +58,7 @@ let tourIndex=-1,tourFocus=null,tourControls=null,tourReturn="practice";
 const tourBox=document.createElement("aside");
 tourBox.id="practice-tour";tourBox.hidden=true;tourBox.setAttribute("aria-label","カード操作画面の説明");
 const tourHeader=document.createElement("h2"),tourText=document.createElement("p"),tourProgress=document.createElement("p"),tourActions=document.createElement("div");
-tourText.setAttribute("aria-live","polite");tourActions.className="learning-actions";
+tourText.setAttribute("aria-live","polite");tourText.style.whiteSpace="pre-line";tourActions.className="learning-actions";
 tourBox.append(tourProgress,tourHeader,tourText,tourActions);document.body.append(tourBox);
 const prevTour=button("前へ",()=>showTour(tourIndex-1),tourActions);
 const nextTour=button("次へ",()=>{if(tourIndex===tourItems.length-1){const from=tourReturn;closeTour();record("practice_tour_complete");if(from==="tutorial"){tutorialDone=true;record("tutorial_complete");navigate("lesson");}}else showTour(tourIndex+1);},tourActions);
