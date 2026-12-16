@@ -8,3 +8,15 @@
 .practice-tour-focus:disabled{opacity:1!important}
 #history.practice-tour-focus{min-height:42px}
 @media(max-width:600px){#practice-tour{max-height:48vh;bottom:8px;right:8px;width:calc(100% - 16px);padding:12px}.practice-tour-active{padding-bottom:50vh}}
+
+/* Stage 3 and 4 */
+.advanced-cards{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 16px}
+.advanced-card{display:grid;place-items:center;width:44px;height:58px;border-radius:5px;background:#28588d;color:white;font-weight:bold;transition:background .25s,transform .25s}
+.advanced-card.opened{background:#dce9f8;color:#17365b;transform:translateY(-3px)}
+.advanced-card.hit{background:#176b45;color:white}
+.rule-blocks{background:#fff5da;border:1px solid #d6a24b;border-radius:10px;padding:16px;margin:12px 0}
+.rule-block{background:#28588d;color:white;border-radius:6px;padding:12px;margin:8px 0}
+.rule-block select{max-width:100%;margin-top:6px}
+.assessment-option{display:flex;gap:8px;align-items:center;padding:6px 0;font-weight:normal}
+fieldset.review-item{border:1px solid #d9e1eb;border-radius:8px;margin:12px 0;padding:12px}
+@media(prefers-reduced-motion:reduce){.advanced-card{transition:none}}
