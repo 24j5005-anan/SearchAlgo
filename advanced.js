@@ -21,31 +21,43 @@ function trace(data,goal,kind,rules={}) {
 function cards(p,data,steps,n,goal){const row=el("div",undefined,p,"advanced-cards");const viewed=new Set(steps.slice(0,n).map(s=>s.i));data.forEach((v,i)=>{const b=el("span",viewed.has(i)?String(v):"?",row,"advanced-card"+(viewed.has(i)?" opened":"")+(viewed.has(i)&&v===goal?" hit":""));b.setAttribute("aria-label",(i+1)+"番 "+(viewed.has(i)?v:"未確認"));});}
 function race(p){
  el("p","同じ整列済みデータ・同じ目標を同時に探索し、比較回数を比べます。1ステップは各探索の1回の比較です。",p);
- const cfg=el("div",undefined,p,"actions"),size=select(cfg,"枚数",[["7","7"],["15","15"],["31","31"]]),goalType=select(cfg,"目標の位置",[["last","最後"],["middle","中央"],["first","先頭"],["absent","存在しない"]]),speed=select(cfg,"速度",[["850","標準"],["350","速い"],["1600","ゆっくり"]]);
+ const cfg=el("div",undefined,p,"actions"),size=select(cfg,"枚数",[["7","7"],["15","15"],["31","31"]]),goalType=select(cfg,"目標の位置",[["last","最後"],["middle","中央"],["first","先頭"],["random","ランダム"],["absent","存在しない"]]),speed=select(cfg,"速度",[["850","標準"],["350","速い"],["1600","ゆっくり"]]);
  const board=el("div",undefined,p),a=el("div",undefined,p,"actions");let n=0,data=[],goal,traces=[];
  function paint(){board.replaceChildren();el("h3","探す数字："+goal,board);traces.forEach((t,k)=>{el("h3",(k===0?"線形探索":"二分探索")+"："+Math.min(n,t.steps.length)+"回",board);cards(board,data,t.steps,n,goal);el("p",n>=t.steps.length?t.status:"探索中",board);});const max=Math.max(...traces.map(t=>t.steps.length));back.disabled=n===0;next.disabled=n>=max;play.disabled=n>=max||clock!==null;pause.disabled=clock===null;}
  function advance(){n++;if(n>=Math.max(...traces.map(t=>t.steps.length))){stopAdvanced();record("race_complete","","",JSON.stringify({data,goal,linear:traces[0].steps.length,binary:traces[1].steps.length}));}paint();}
  const back=btn(a,"戻る",()=>{stopAdvanced();n=Math.max(0,n-1);paint();}),next=btn(a,"進む",()=>{stopAdvanced();advance();}),play=btn(a,"自動再生",()=>{stopAdvanced();clock=setInterval(advance,Number(speed.value));paint();}),pause=btn(a,"停止",()=>{stopAdvanced();paint();});
- function resetRace(){stopAdvanced();n=0;data=Array.from({length:Number(size.value)},(_,i)=>3*i+2);goal=goalType.value==="absent"?data.at(-1)+1:goalType.value==="first"?data[0]:goalType.value==="middle"?data[Math.floor(data.length/2)]:data.at(-1);traces=["linear","binary"].map(k=>trace(data,goal,k));paint();}
- btn(a,"最初から",resetRace);size.onchange=goalType.onchange=resetRace;speed.onchange=()=>{if(clock!==null){stopAdvanced();clock=setInterval(advance,Number(speed.value));paint();}};resetRace();
+ function resetRace(keepGoal=false){stopAdvanced();n=0;data=Array.from({length:Number(size.value)},(_,i)=>3*i+2);if(!keepGoal)goal=goalType.value==="random"?data[Math.floor(Math.random()*data.length)]:goalType.value==="absent"?data.at(-1)+1:goalType.value==="first"?data[0]:goalType.value==="middle"?data[Math.floor(data.length/2)]:data.at(-1);traces=["linear","binary"].map(k=>trace(data,goal,k));paint();}
+ btn(a,"最初から",()=>resetRace(true));btn(a,"新しい目標",()=>resetRace());size.onchange=goalType.onchange=()=>resetRace();speed.onchange=()=>{if(clock!==null){stopAdvanced();clock=setInterval(advance,Number(speed.value));paint();}};resetRace();
 }
-const labels={first:"先頭を確認",middle:"中央を確認",stop:"発見して終了",continue:"次へ進む",next:"次の位置へ進む",right:"右側に絞る",left:"左側に絞る",stay:"範囲を変えない",abort:"探索を打ち切る"};
-function rulePage(p,debug){
- el("p",debug?"誤りを含む二分探索を実行して、失敗の原因を調べ、命令を修正してください。":"命令ブロックを選んで探索アルゴリズムを組み立てます。条件に応じて選んだ命令が実際に実行されます。",p);
- const kind=debug?null:select(p,"アルゴリズム",[["linear","線形探索"],["binary","二分探索"]]);const block=el("div",undefined,p,"rule-blocks"),runArea=el("div",undefined,p,"actions"),out=el("div",undefined,p);let controls={};
- function build(){block.replaceChildren();out.replaceChildren();controls={};const k=debug?"binary":kind.value;el("h3","候補がある間、繰り返す",block);
- const add=(key,title,choices,initial)=>{const row=el("div",undefined,block,"rule-block");const s=select(row,title,choices.map(x=>[x,labels[x]]));s.value=initial;controls[key]=s;};
- add("pick","確認する位置",["first","middle"],debug?"middle":"first");
- add("equal","目標と一致したら",["stop","continue"],"stop");
- if(k==="linear")add("miss","一致しなければ",["next","stay","abort"],"stay");else{add("less","確認値が目標より小さいとき",["left","right","stay"],"left");add("greater","確認値が目標より大きいとき",["left","right","stay"],"left");}
- el("p","範囲が空になったら「見つからない」で終了",block);
+const labels={first:"left  （範囲の先頭）",middle:"floor((left + right) / 2)  （中央）",stop:"return index  （発見して終了）",continue:"left = index + 1  （探索を続ける）",next:"left = index + 1  （次の位置）",right:"left = index + 1  （右側）",left:"right = index - 1  （左側）",stay:"何もしない",abort:"return -1  （途中で終了）"};
+function rulePage(p){
+ el("p","プログラムの形をした命令ブロックを選択して探索手順を構築します。間違った命令を選ぶと探索結果も変化します。実行結果から原因を考え、修正してください。",p);
+ const kind=select(p,"アルゴリズム",[["linear","線形探索"],["binary","二分探索"]]);
+ const block=el("div",undefined,p,"rule-blocks code-editor"),runArea=el("div",undefined,p,"actions"),out=el("div",undefined,p);let controls={};
+ function build(){
+  block.replaceChildren();out.replaceChildren();controls={};let line=0;const k=kind.value;
+  el("div",k==="linear"?"linearSearch(data, target)":"binarySearch(data, target)",block,"code-editor-title");
+  function row(depth,cls){const r=el("div",undefined,block,"code-row "+(cls||""));el("span",String(++line),r,"code-line-no");const code=el("div",undefined,r,"code-line");code.style.paddingLeft=(depth*1.2)+"em";return code;}
+  function fixed(depth,code,cls){el("code",code,row(depth,cls));}
+  function add(depth,key,prefix,choices,initial,help){const r=row(depth,"code-editable");if(prefix)el("code",prefix,r);const sel=el("select",undefined,r);sel.setAttribute("aria-label",help);for(const x of choices){const o=el("option",labels[x],sel);o.value=x;}sel.value=initial;controls[key]=sel;sel.onchange=()=>out.replaceChildren();}
+  fixed(0,"function "+(k==="linear"?"linearSearch":"binarySearch")+"(data, target) {","code-keyword");
+  fixed(1,"let left = 0;");
+  fixed(1,"let right = data.length - 1;");
+  fixed(1,"while (left <= right) {","code-keyword");
+  add(2,"pick","let index = ",["first","middle"],"first","確認する位置");
+  fixed(2,"let value = data[index];");
+  fixed(2,"if (value === target) {","code-keyword");
+  add(3,"equal","",["stop","continue"],"continue","目標と一致した場合");
+  if(k==="linear"){fixed(2,"} else {","code-keyword");add(3,"miss","",["next","stay","abort"],"stay","一致しない場合");}
+  else{fixed(2,"} else if (value < target) {","code-keyword");add(3,"less","",["left","right","stay"],"left","確認値が目標より小さい場合");fixed(2,"} else {","code-keyword");add(3,"greater","",["left","right","stay"],"right","確認値が目標より大きい場合");}
+  fixed(2,"}");fixed(1,"}");fixed(1,"return -1;  // 見つからない","code-return");fixed(0,"}");
  }
- if(kind)kind.onchange=build;build();
- btn(runArea,"実行して検証",()=>{out.replaceChildren();const k=debug?"binary":kind.value,rules=Object.fromEntries(Object.entries(controls).map(([key,s])=>[key,s.value]));
- const cases=[31,3,18,42,20,0,50];let pass=0;
+ kind.onchange=build;build();
+ btn(runArea,"実行して検証",()=>{out.replaceChildren();const k=kind.value,rules=Object.fromEntries(Object.entries(controls).map(([key,s])=>[key,s.value]));
+ const cases=[31,3,18,42,20,0,50];let pass=0;const details=el("div");
  for(const goal of cases){const t=trace(sample,goal,k,rules),ref=trace(sample,goal,k);const ok=t.valid&&t.found===ref.found&&t.steps.map(s=>s.i).join(",")===ref.steps.map(s=>s.i).join(",");if(ok)pass++;
- el("h3","目標 "+goal+"："+(ok?"正しい手順":"要修正"),out,ok?"good":"bad");cards(out,sample,t.steps,t.steps.length,goal);el("p",t.steps.map(s=>s.v).join(" → ")+" ／ "+t.status,out);}
- el("strong",pass+" / "+cases.length+" ケースで標準手順と一致",out);if(pass!==cases.length)el("p","確認位置・一致時の終了・大小関係による範囲の更新を見直しましょう。",out);record(debug?"debug_check":"build_check","","",JSON.stringify({kind:k,rules,pass,total:cases.length}));});
+ el("h3","目標 "+goal+"："+(ok?"正しい手順":"要修正"),details,ok?"good":"bad");cards(details,sample,t.steps,t.steps.length,goal);el("p",(t.steps.map(s=>s.v).join(" → ")||"比較なし")+" ／ "+t.status,details);if(!ok)el("p","標準手順："+ref.steps.map(s=>s.v).join(" → ")+" ／ "+ref.status,details);}
+ el("h3",pass+" / "+cases.length+" ケースで標準手順と一致",out,pass===cases.length?"good":"bad");if(pass!==cases.length)el("p","確認位置・一致時の終了・大小関係による範囲の更新を見直しましょう。",out);else el("p","すべての検証ケースで正しい手順です。別のアルゴリズムも構築してみましょう。",out);out.append(details);record("build_check","","",JSON.stringify({kind:k,rules,pass,total:cases.length}));});
 }
 const assessmentItems=[
 ["線形探索の開始位置",["先頭","中央","末尾"],0],
