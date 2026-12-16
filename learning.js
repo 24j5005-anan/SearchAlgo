@@ -9,10 +9,10 @@ const sequence=[["pre","学習前評価","教材を見る前に現在の理解�
 function nextBox(parent,next,message){const box=document.createElement("section");box.className="panel next-stage";const h=document.createElement("h3");h.textContent="次のステップ";const p=document.createElement("p");p.textContent=message;box.append(h,p);button("次へ："+sequence.find(x=>x[0]===next)[1],()=>navigate(next),box);parent.append(box);}
 function navigate(next){
  Advanced.stop();if(tourIndex>=0)closeTour();
- if(!Advanced.hasPre()&&next!=="home"&&next!=="pre")next="pre";
+ if(!developmentMode&&!Advanced.hasPre()&&next!=="home"&&next!=="pre")next="pre";
  if(page==="practice"&&next!=="practice"){stop();render();}
  page=next;practice.hidden=next!=="practice";root.hidden=next==="practice";
- document.querySelectorAll("#navigation button").forEach(b=>{if(b.dataset.page===next)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");b.disabled=!Advanced.hasPre()&&!["home","pre"].includes(b.dataset.page);});
+ document.querySelectorAll("#navigation button").forEach(b=>{if(b.dataset.page===next)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");b.disabled=!developmentMode&&!Advanced.hasPre()&&!["home","pre"].includes(b.dataset.page);});
  if(next==="home")home();if(next==="tutorial")tutorial();if(next==="lesson")lesson();if(next==="results")results();
  if(["race","build","pre","post"].includes(next)){const title=sequence.find(x=>x[0]===next)[1];Advanced.renderPage(next,panel(title),()=>navigate(next==="pre"?"tutorial":"results"),navigate);}
  if(next==="lesson")nextBox(root,"practice","仕組みを理解できたら、実際にカードを操作してみましょう。");
@@ -22,9 +22,9 @@ function navigate(next){
 }
 function home(){
  const s=panel("探索アルゴリズムを学ぼう","<p>学習前評価から順番に進み、カード操作を通して探索の仕組みを学びましょう。</p>");
- if(!Advanced.hasPre()){const call=document.createElement("div");call.className="callout";const h=document.createElement("h3");h.textContent="最初に学習前テストを受けてください";const p=document.createElement("p");p.textContent="学習前の理解度を正しく測定するため、提出するまでは他の学習ページに進めません。";call.append(h,p);button("学習前テストを始める",()=>navigate("pre"),call);s.append(call);}
+ if(!developmentMode&&!Advanced.hasPre()){const call=document.createElement("div");call.className="callout";const h=document.createElement("h3");h.textContent="最初に学習前テストを受けてください";const p=document.createElement("p");p.textContent="学習前の理解度を正しく測定するため、提出するまでは他の学習ページに進めません。";call.append(h,p);button("学習前テストを始める",()=>navigate("pre"),call);s.append(call);}
  const grid=document.createElement("div");grid.className="menu-grid";s.append(grid);
- sequence.forEach(([n,t,d],i)=>{const item=document.createElement("article");item.className="menu-item";const h=document.createElement("h3");h.textContent="STEP "+(i+1)+"　"+t;const p=document.createElement("p");p.textContent=d;item.append(h,p);const b=button("開く",()=>navigate(n),item);b.disabled=!Advanced.hasPre()&&n!=="pre";grid.append(item);});
+ sequence.forEach(([n,t,d],i)=>{const item=document.createElement("article");item.className="menu-item";const h=document.createElement("h3");h.textContent="STEP "+(i+1)+"　"+t;const p=document.createElement("p");p.textContent=d;item.append(h,p);const b=button("開く",()=>navigate(n),item);b.disabled=!developmentMode&&!Advanced.hasPre()&&n!=="pre";grid.append(item);});
 }
 const tutorialData=[3,7,12,18,25,31,42];
 function tutorial(){const s=panel("使い方チュートリアル");const descriptions=["目標値は31です。まず中央の4番カードをクリックしてください。","18は31より小さいため、左側を除外します。残った右側の中央、6番カードをクリックしてください。","31を発見しました！ 緑色は発見、薄い色は探索対象外です。2回の比較で終了しました。","続いて、実際のカード操作画面で設定・表示・ボタンの意味を一つずつ確認しましょう。"];
@@ -85,5 +85,11 @@ const guideTitle=document.createElement("h2");guideTitle.textContent="カード�
 const guideText=document.createElement("p");guideText.textContent="画面の各項目を順番に確認できます。説明中は操作を一時停止し、現在の問題を変更しません。";
 guideBar.append(guideTitle,guideText);button("画面の説明を開始",()=>startTour(),guideBar);practice.prepend(guideBar);nextBox(practice,"race","両方の探索方法を操作し、仕組みを理解できたら同時比較へ進みましょう。");
 
+const devBar=document.createElement("section");devBar.className="panel development-bar";
+const devTitle=document.createElement("strong");devTitle.textContent=developmentMode?"開発者モード：ON":"開発者向け";
+const devNote=document.createElement("p");devNote.textContent=developmentMode?"学習前評価を省略し、すべてのページを直接確認できます。記録は開発用として区別されます。":"動作確認用に学習順序の制限を解除できます。通常の学習には使用しないでください。";
+devBar.append(devTitle,devNote);
+button(developmentMode?"通常モードに戻る":"開発者モードを開始",()=>{if(!window.confirm("モードを切り替えると、現在の学習記録が初期化されます。続けますか？"))return;const url=new URL(location.href);if(developmentMode)url.searchParams.delete("dev");else url.searchParams.set("dev","1");location.href=url.href;},devBar);
+if(developmentMode){document.querySelector("main").prepend(devBar);record("development_session_start");}else{document.querySelector("main").append(devBar);}
 document.querySelectorAll("#navigation button").forEach(b=>b.onclick=()=>navigate(b.dataset.page));navigate("home");
 })();
