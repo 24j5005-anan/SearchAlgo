@@ -5,19 +5,22 @@ let page="home", tutorialStep=0, tutorialDone=false, lessonDone=new Set();
 const button=(label,fn,parent)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=fn;parent.append(b);return b;};
 function panel(title,html=""){root.replaceChildren();const s=document.createElement("section");s.className="panel";const h=document.createElement("h2");h.textContent=title;s.append(h);if(html){const body=document.createElement("div");body.innerHTML=html;s.append(body);}root.append(s);return s;}
 function actions(s){const d=document.createElement("div");d.className="learning-actions";s.append(d);return d;}
-const sequence=[["pre","学習前評価","教材を見る前に現在の理解度を測定"],["tutorial","使い方","カード操作と画面の使い方"],["lesson","解説","探索アルゴリズムの仕組み"],["practice","カード操作","練習・実演・手順テスト"],["race","同時比較","探索効率の違い"],["build","手順構築","命令ブロックで手順を構築"],["post","学習後評価","学習後の理解度を測定"],["results","学習結果","得点・振り返り・CSV出力"]];
+const sequence=[["pre","学習前評価","教材を見る前に現在の理解度を測定"],["tutorial","使い方","カード操作と画面の使い方"],["lesson","解説","探索アルゴリズムの仕組み"],["practice","カード操作","練習・実演・手順テスト"],["race","同時比較","探索効率の違い"],["build","手順構築","命令ブロックで手順を構築"],["choice","探索方法の選択","状況に応じて適切な探索方法を判断"],["post","学習後評価","学習後の理解度を測定"],["review","復習後評価","誤答分野を別問題で再評価"],["results","学習結果","得点・振り返り・CSV出力"]];
 function nextBox(parent,next,message){const box=document.createElement("section");box.className="panel next-stage";const h=document.createElement("h3");h.textContent="次のステップ";const p=document.createElement("p");p.textContent=message;box.append(h,p);button("次へ："+sequence.find(x=>x[0]===next)[1],()=>navigate(next),box);parent.append(box);}
 function navigate(next){
  Advanced.stop();if(tourIndex>=0)closeTour();
  if(!developmentMode&&!Advanced.hasPre()&&next!=="home"&&next!=="pre")next="pre";
  if(page==="practice"&&next!=="practice"){stop();render();}
- page=next;practice.hidden=next!=="practice";root.hidden=next==="practice";
+ page=next;Advanced.markReview(next);practice.hidden=next!=="practice";root.hidden=next==="practice";
  document.querySelectorAll("#navigation button").forEach(b=>{if(b.dataset.page===next)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");b.disabled=!developmentMode&&!Advanced.hasPre()&&!["home","pre"].includes(b.dataset.page);});
  if(next==="home")home();if(next==="tutorial")tutorial();if(next==="lesson")lesson();if(next==="results")results();
- if(["race","build","pre","post"].includes(next)){const title=sequence.find(x=>x[0]===next)[1];Advanced.renderPage(next,panel(title),()=>navigate(next==="pre"?"tutorial":"results"),navigate);}
+ if(["race","build","choice","pre","post","review"].includes(next)){const title=sequence.find(x=>x[0]===next)[1];Advanced.renderPage(next,panel(title),()=>navigate(next==="pre"?"tutorial":"results"),navigate);}
  if(next==="lesson")nextBox(root,"practice","仕組みを理解できたら、実際にカードを操作してみましょう。");
  if(next==="race")nextBox(root,"build","枚数や目標の位置を変えて効率の違いを理解したら、手順構築へ進みましょう。");
- if(next==="build")nextBox(root,"post","線形探索・二分探索の手順を構築し、誤りを修正できたら、学習後評価へ進みましょう。");
+ if(next==="build")nextBox(root,"choice","探索手順を構築できたら、状況に応じた探索方法を考えましょう。");
+ if(next==="choice")nextBox(root,"post","探索方法の選択を理解したら、学習後評価へ進みましょう。");
+ if(["lesson","practice","race","build"].includes(next)&&Advanced.hasPost()){const host=next==="practice"?practice:root;const box=document.createElement("section");box.className="panel review-return";box.dataset.reviewReturn="true";button("復習後評価へ戻る",()=>navigate("review"),box);host.querySelectorAll("[data-review-return]").forEach(x=>x.remove());host.append(box);}
+ else practice.querySelectorAll("[data-review-return]").forEach(x=>x.remove());
  window.scrollTo(0,0);
 }
 function home(){
@@ -40,6 +43,7 @@ const tourItems=[
 ["#mode","操作モード","練習：自分でカードを選び、誤操作への助言やヒントを利用します。\n自動実演：システムが正しい手順を実行します。\n手順テスト：範囲・ヒントを非表示にして操作を評価し、手順を誤ると終了します。\n\n切り替えると同じ問題を最初から始めます。"],
 ["#count","カード枚数","7・15・31枚から選べます。枚数を増やすと比較回数の違いを確認できます。変更すると新しい問題が生成されます。"],
 ["#arrangement","配置","昇順・降順・ランダムを選びます。線形探索はすべての配置に対応します。二分探索は整列が必要なのでランダムは薄く表示され、選択できません。配置を変更すると同じ値を並べ替えて最初から始めます。"],
+["#program-toggle","プログラム表示","練習・自動実演ではONにすると、カード操作に対応するプログラムと変数の値を表示します。手順テストでは利用できません。"],
 ["#new","新しい問題","カードの値と目標値を新しく生成します。目標値がカード内に存在しない問題も出題されます。"],
 ["#reset","同じ問題をやり直す","カードの値と目標値は維持したまま、カードを裏返し、比較回数・誤操作回数を0に戻します。別の方法を試したいときに便利です。"],
 ["#heading","現在の探索方法","選択中のアルゴリズム名と、その基本的な手順が表示されます。"],
