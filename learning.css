@@ -76,3 +76,17 @@ fieldset.review-item{border:1px solid #d9e1eb;border-radius:8px;margin:12px 0;pa
 .program-line.active{background:#745015;border-left:4px solid #efbf59;padding-left:8px;color:#fff}
 #program-status{margin:10px 0 0;font-weight:600;color:#17365b}
 .review-return{border-left:4px solid #26734b;background:#f2f9f5}
+
+/* Side-by-side practice and program view; OFF keeps the original full-width layout. */
+.practice-operation-layout{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:20px}
+.practice-operation-main,.practice-operation-layout>.program-panel{min-width:0}
+.practice-operation-layout>.program-panel{margin-top:0}
+@media(min-width:900px){
+ main:has(#practice-page:not([hidden]) #program-panel:not([hidden])){max-width:1480px}
+ .practice-operation-layout:has(>.program-panel:not([hidden])){grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+ .practice-operation-layout:has(>.program-panel:not([hidden])) .cards{grid-template-columns:repeat(auto-fit,minmax(52px,1fr))}
+ .practice-operation-layout>.program-panel{position:sticky;top:12px}
+ .practice-operation-layout .program-line{gap:8px;padding-right:8px}
+ .practice-operation-layout .program-line code{font-size:.82rem}
+}
+@media(max-width:899px){.practice-operation-layout>.program-panel{position:static}}
