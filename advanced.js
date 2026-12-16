@@ -59,35 +59,70 @@ function rulePage(p){
  el("h3","目標 "+goal+"："+(ok?"正しい手順":"要修正"),details,ok?"good":"bad");cards(details,sample,t.steps,t.steps.length,goal);el("p",(t.steps.map(s=>s.v).join(" → ")||"比較なし")+" ／ "+t.status,details);if(!ok)el("p","標準手順："+ref.steps.map(s=>s.v).join(" → ")+" ／ "+ref.status,details);}
  el("h3",pass+" / "+cases.length+" ケースで標準手順と一致",out,pass===cases.length?"good":"bad");if(pass!==cases.length)el("p","確認位置・一致時の終了・大小関係による範囲の更新を見直しましょう。",out);else el("p","すべての検証ケースで正しい手順です。別のアルゴリズムも構築してみましょう。",out);out.append(details);record("build_check","","",JSON.stringify({kind:k,rules,pass,total:cases.length}));});
 }
-const assessmentItems=[
-["線形探索の開始位置",["先頭","中央","末尾"],0],
-["線形探索に整列は必要か",["必要","不要","偶数枚のみ必要"],1],
-["二分探索に必要な条件",["値が全て正","データが整列済み","枚数が奇数"],1],
-["昇順で中央の値が目標より小さい場合",["左側を探索","右側を探索","終了"],1],
-["探索対象が存在しないと判断する条件",["最初の不一致","候補範囲が空","2回比較した"],1],
-["15枚での二分探索の最大比較回数",["4回","8回","15回"],0]
+// Six matched learning objectives; one variant per objective in the post-test.
+const groups=[
+ {id:"linear_start",page:"practice",reason:"線形探索を先頭から順に実行する手順を確認しましょう。",items:[
+ ["線形探索の開始位置",["先頭","中央","末尾"],0,"先頭から1つずつ確認します。"],
+ ["[8, 2, 9, 4] から9を線形探索するとき、確認する値の順番は？",["9","8 → 2 → 9","4 → 9"],1,"先頭の8から順に比較します。"],
+ ["線形探索で最初のカードが目標と異なる場合、次に何をする？",["中央へ移動","探索を終了","次のカードを確認"],2,"一致するか末尾に達するまで次の位置へ進みます。"]]},
+ {id:"linear_order",page:"lesson",reason:"線形探索は整列を必要としないことを解説で確認しましょう。",items:[
+ ["線形探索に整列は必要か",["必要","不要","偶数枚のみ必要"],1,"全要素を順に調べるため整列は不要です。"],
+ ["[30, 5, 20, 10] のまま正しく探索できる方法は？",["線形探索","標準的な二分探索","どちらも不可"],0,"未整列データでも線形探索は実行できます。"],
+ ["線形探索が昇順・降順・ランダムの全配置に対応できる理由は？",["中央だけで判断するから","最大値だけを見るから","大小順に依存せず順番に比較するから"],2,"値の大小順を利用して候補を除外しないためです。"]]},
+ {id:"binary_order",page:"lesson",reason:"二分探索に必要な整列の条件とその理由を復習しましょう。",items:[
+ ["二分探索に必要な条件",["値が全て正","データが整列済み","枚数が奇数"],1,"整列されているから大小関係で候補を除外できます。"],
+ ["標準的な二分探索をそのまま実行できる配置は？",["[8, 1, 9, 3]","[9, 2, 8, 1]","[1, 3, 8, 9]"],2,"昇順の整列済みデータを選びます。"],
+ ["ランダム配置で二分探索が失敗する可能性がある理由は？",["中央との大小関係だけでは候補を除外できない","比較回数が必ず0になる","カードが偶数枚になる"],0,"未整列では中央の左右の値の大小が保証されません。"]]},
+ {id:"binary_branch",page:"practice",reason:"カード操作で昇順・降順の二分探索を試し、範囲が変わる理由を確認しましょう。",items:[
+ ["昇順で中央の値が目標より小さい場合",["左側を探索","右側を探索","終了"],1,"昇順では中央より右に大きな値があります。"],
+ ["昇順の [2, 6, 10, 14, 18] で目標が6。中央の10を確認した後の候補は？",["2, 6","14, 18","10, 14"],0,"目標6は10より小さいので左側だけが候補です。"],
+ ["降順の [40, 30, 20, 10, 5] で目標が30。中央の20を確認した後の候補は？",["10, 5","20のみ","40, 30"],2,"降順では大きな値が左側にあります。"]]},
+ {id:"termination",page:"build",reason:"手順構築で一致時のreturnと、範囲が空になったときのreturn -1を確認しましょう。",items:[
+ ["探索対象が存在しないと判断する条件",["最初の不一致","候補範囲が空","2回比較した"],1,"候補がすべてなくなった時点で終了します。"],
+ ["left = 5、right = 4 になったとき、二分探索はどうする？",["さらに中央を比較","leftを0に戻す","見つからないとして終了"],2,"left > right は候補範囲が空であることを示します。"],
+ ["探索中に data[index] === target が成立した場合の命令は？",["return index","right = index - 1","left = index + 1"],0,"一致した位置を返して探索を終了します。"]]},
+ {id:"efficiency",page:"race",reason:"同時比較でカード枚数と目標位置を変え、最大比較回数の違いを確認しましょう。",items:[
+ ["15枚での二分探索の最大比較回数",["4回","8回","15回"],0,"15 → 7 → 3 → 1 で最大4回です。"],
+ ["31枚での二分探索の最大比較回数",["31回","5回","15回"],1,"31 → 15 → 7 → 3 → 1 で最大5回です。"],
+ ["7枚の整列済みカードで目標が存在しない場合、最大比較回数の組み合わせは？",["線形3回・二分7回","両方7回","線形7回・二分3回"],2,"線形探索は全7枚、二分探索は最大3枚を確認します。"]]}
 ];
 const assessments={pre:null,post:null},assessmentAnswers={pre:[],post:[]};
-function assessment(p,phase,onNext){
- const pre=phase==="pre";
- el("p",pre?"教材を見る前に、現在の理解度を確認しましょう。全6問です。提出後は正解を表示せず、チュートリアルへ進みます。":"すべての学習を終えたら、理解度を確認しましょう。全6問です。提出後に正解と学習前後の得点差を確認できます。",p);
+const forms={pre:groups.map(g=>g.items[0]),post:groups.map(g=>g.items[1+Math.floor(Math.random()*(g.items.length-1))])};
+const total=groups.length;
+const reviewNames={lesson:"解説",practice:"カード操作",build:"手順構築",race:"同時比較"};
+function recommendations(p,navigate){
+ if(assessments.post===null)return;
+ const misses=groups.map((g,i)=>({g,i})).filter(({i})=>assessmentAnswers.post[i]!==forms.post[i][2]);
+ const box=el("section",undefined,p,"review-recommendations");el("h3","おすすめの復習ステップ",box);
+ if(!misses.length){el("p","全問正解です！ 今回の評価で誤答した分野はありません。",box,"good");return;}
+ el("p","間違えた問題に対応する学習ページをもう一度確認しましょう。",box);
+ for(const page of [...new Set(misses.map(x=>x.g.page))]){
+ const list=misses.filter(x=>x.g.page===page),row=el("div",undefined,box,"review-item");
+ el("strong",reviewNames[page]+"（第"+list.map(x=>x.i+1).join("・")+"問）",row);
+ list.forEach(x=>el("p",x.g.reason,row));
+ btn(row,reviewNames[page]+"を復習する",()=>{record("review_recommended_page","","",JSON.stringify({page,objectives:list.map(x=>x.g.id)}));navigate(page);});
+ }
+}
+function assessment(p,phase,onNext,navigate){
+ const pre=phase==="pre",items=forms[phase];
+ el("p",pre?"教材を見る前に、現在の理解度を確認しましょう。全6問です。提出後は正解を表示しません。":"全6問です。学習前と同じ6分野から異なる問題を出題します。提出後に正解と復習先を確認できます。",p);
  const status=el("p",undefined,p,"callout"),area=el("div",undefined,p);
  function summary(){
-  area.replaceChildren();
-  if(pre){status.textContent="学習前評価は提出済みです。";btn(area,"次へ：チュートリアル",onNext);return;}
-  status.textContent="学習前："+assessments.pre+" / 6 点　学習後："+assessments.post+" / 6 点　得点差："+(assessments.post-assessments.pre)+" 点";
-  assessmentItems.forEach((q,i)=>{const row=el("div",undefined,area,"review-item");const correct=assessmentAnswers.post[i]===q[2];el("strong",(i+1)+". "+q[0]+"："+(correct?"正解":"不正解"),row,correct?"good":"bad");el("p","あなたの回答："+q[1][assessmentAnswers.post[i]]+" ／ 正解："+q[1][q[2]],row);});
-  el("p","同一設問による比較のため、記憶による影響を含む参考値です。",area);btn(area,"次へ：学習結果",onNext);
+ area.replaceChildren();
+ if(pre){status.textContent="学習前評価は提出済みです。";btn(area,"次へ：チュートリアル",onNext);return;}
+ status.textContent="学習前："+assessments.pre+" / "+total+" 点　学習後："+assessments.post+" / "+total+" 点　得点差："+(assessments.post-assessments.pre)+" 点";
+ items.forEach((q,i)=>{const row=el("div",undefined,area,"review-item");const correct=assessmentAnswers.post[i]===q[2];el("strong",(i+1)+". "+q[0]+"："+(correct?"正解":"不正解"),row,correct?"good":"bad");el("p","あなたの回答："+q[1][assessmentAnswers.post[i]]+" ／ 正解："+q[1][q[2]],row);el("p",q[3],row);});
+ recommendations(area,navigate);el("p","前後で同じ学習目標を測定しますが、異なる設問の難易度が等しいかは未検証のため、得点差は参考値です。",area);btn(area,"次へ：学習結果",onNext);
  }
  if(!pre&&assessments.pre===null){status.textContent="先に学習前評価を受けてください。";return;}
  if(assessments[phase]!==null){summary();return;}
  status.textContent=pre?"学習前評価（未提出）":"学習後評価（未提出）";
  const form=el("form",undefined,area);
- assessmentItems.forEach((q,i)=>{const fs=el("fieldset",undefined,form,"review-item");el("legend",(i+1)+". "+q[0],fs);q[1].forEach((v,j)=>{const l=el("label",undefined,fs,"assessment-option"),input=el("input",undefined,l);input.type="radio";input.name="assessment-"+i;input.value=j;input.required=true;l.append(document.createTextNode(v));});});
- const submit=el("button","提出する",form);submit.type="submit";form.onsubmit=e=>{e.preventDefault();if(assessments[phase]!==null)return;const a=assessmentItems.map((q,i)=>Number(form.querySelector('input[name="assessment-'+i+'"]:checked').value));const score=a.filter((v,i)=>v===assessmentItems[i][2]).length;assessments[phase]=score;assessmentAnswers[phase]=a;record("assessment_"+phase,"","",JSON.stringify({score,total:6,answers:a}));summary();};
+ items.forEach((q,i)=>{const fs=el("fieldset",undefined,form,"review-item");el("legend",(i+1)+". "+q[0],fs);q[1].forEach((v,j)=>{const l=el("label",undefined,fs,"assessment-option"),input=el("input",undefined,l);input.type="radio";input.name="assessment-"+i;input.value=j;input.required=true;l.append(document.createTextNode(v));});});
+ const submit=el("button","提出する",form);submit.type="submit";form.onsubmit=e=>{e.preventDefault();if(assessments[phase]!==null)return;const a=items.map((q,i)=>Number(form.querySelector('input[name="assessment-'+i+'"]:checked').value));const score=a.filter((v,i)=>v===items[i][2]).length;assessments[phase]=score;assessmentAnswers[phase]=a;record("assessment_"+phase,"","",JSON.stringify({score,total,answers:a,items:items.map((q,i)=>({objective:groups[i].id,variant:groups[i].items.indexOf(q),question:q[0],selected:a[i],correct:q[2],isCorrect:a[i]===q[2],reviewPage:groups[i].page}))}));summary();};
 }
 function explanation(p){el("h3","説明の自己評価",p);el("p","保存済みの自由記述を読み直し、以下の観点を自分で確認します。自動採点ではありません。",p);const saved=logs.filter(r=>r[6]==="explanation").at(-1);el("p",saved?saved[12]:"自由記述はまだ保存されていません。カード操作ページで記述してください。",p,"callout");const checks=["最初に確認する位置を書いた","一致しないときの処理を書いた","探索の終了条件を書いた","整列の必要性や理由を書いた"].map(t=>{const l=el("label",undefined,p,"assessment-option"),x=el("input",undefined,l);x.type="checkbox";l.append(document.createTextNode(t));return x;});const b=btn(p,"自己評価を保存",()=>{const answers=checks.map(x=>x.checked);record("explanation_review","","",JSON.stringify({answers,score:answers.filter(Boolean).length,total:4,explanation:saved[12]}));msg.textContent="自己評価を記録しました。";});b.disabled=!saved;const msg=el("p",undefined,p);}
-function renderPage(name,p,onNext){if(name==="race")race(p);if(name==="build")rulePage(p,false);if(name==="debug")rulePage(p,true);if(name==="pre"||name==="post")assessment(p,name,onNext);}
-function results(p){el("h3","発展学習の記録",p);for(const [key,label] of [["race_complete","同時比較の完了"],["build_check","手順構築の検証"],["debug_check","誤り修正の検証"],["explanation_review","説明の自己評価"]])el("p",label+"："+logs.filter(r=>r[6]===key).length+"回",p);el("p","学習前："+(assessments.pre===null?"未回答":assessments.pre+"/6")+"　学習後："+(assessments.post===null?"未回答":assessments.post+"/6")+(assessments.post!==null?"　得点差："+(assessments.post-assessments.pre):""),p);explanation(p);}
+function renderPage(name,p,onNext,navigate){if(name==="race")race(p);if(name==="build")rulePage(p);if(name==="pre"||name==="post")assessment(p,name,onNext,navigate);}
+function results(p,navigate){el("h3","発展学習の記録",p);for(const [key,label] of [["race_complete","同時比較の完了"],["build_check","手順構築の検証"],["explanation_review","説明の自己評価"]])el("p",label+"："+logs.filter(r=>r[6]===key).length+"回",p);el("p","学習前："+(assessments.pre===null?"未回答":assessments.pre+"/6")+"　学習後："+(assessments.post===null?"未回答":assessments.post+"/6")+(assessments.post!==null?"　得点差："+(assessments.post-assessments.pre):""),p);recommendations(p,navigate);explanation(p);}
 return {renderPage,stop:stopAdvanced,results,trace,hasPre:()=>assessments.pre!==null,hasPost:()=>assessments.post!==null};
 })();
