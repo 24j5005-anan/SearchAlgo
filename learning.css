@@ -20,3 +20,14 @@
 .assessment-option{display:flex;gap:8px;align-items:center;padding:6px 0;font-weight:normal}
 fieldset.review-item{border:1px solid #d9e1eb;border-radius:8px;margin:12px 0;padding:12px}
 @media(prefers-reduced-motion:reduce){.advanced-card{transition:none}}
+
+/* Guided learning and correct absence feedback */
+#arrangement option:disabled{color:#a0a7b0;background:#f1f3f5}
+.arrangement-note{flex-basis:100%;font-size:.85rem;color:#53657b;margin:0}
+.next-stage{border-left:4px solid #28588d;background:#f5f9ff}
+.next-stage h3{margin:0 0 6px}
+.success-banner{display:flex;align-items:center;flex-wrap:wrap;gap:12px;background:#e4f5e9;border:2px solid #21814b;border-radius:10px;padding:14px;margin:16px 0;color:#145b34}
+.success-banner strong{font-size:1.6rem}
+.success-pop{animation:success-pop .45s ease-out}
+@keyframes success-pop{0%{transform:scale(.92);opacity:.25}65%{transform:scale(1.025);opacity:1}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.success-pop{animation:none}}
