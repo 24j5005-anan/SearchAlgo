@@ -121,18 +121,55 @@ function assessment(p,phase,onNext,navigate){
  if(pre){status.textContent="学習前評価は提出済みです。";btn(area,"次へ：チュートリアル",onNext);return;}
  status.textContent="学習前："+(assessments.pre===null?"未回答":assessments.pre+" / "+total+" 点")+"　学習後："+assessments.post+" / "+total+" 点"+(assessments.pre===null?"　得点差：算出不可":"　得点差："+(assessments.post-assessments.pre)+" 点");
  items.forEach((q,i)=>{const row=el("div",undefined,area,"review-item");const correct=assessmentAnswers.post[i]===q[2];el("strong",(i+1)+". "+q[0]+"："+(correct?"正解":"不正解"),row,correct?"good":"bad");el("p","あなたの回答："+q[1][assessmentAnswers.post[i]]+" ／ 正解："+q[1][q[2]],row);el("p",q[3],row);});
- recommendations(area,navigate);el("p","前後で同じ学習目標を測定しますが、異なる設問の難易度が等しいかは未検証のため、得点差は参考値です。",area);btn(area,"次へ：学習結果",onNext);
+ recommendations(area,navigate);if(missedGroups().length)btn(area,"復習後評価へ",()=>navigate("review"));el("p","前後で同じ学習目標を測定しますが、異なる設問の難易度が等しいかは未検証のため、得点差は参考値です。",area);btn(area,"次へ：学習結果",onNext);
  }
  if(!developmentMode&&!pre&&assessments.pre===null){status.textContent="先に学習前評価を受けてください。";return;}
- if(developmentMode){btn(p,"この評価をリセット",()=>{assessments[phase]=null;assessmentAnswers[phase]=[];if(!pre)forms.post=groups.map(g=>g.items[1+Math.floor(Math.random()*(g.items.length-1))]);record("development_assessment_reset","","",phase);navigate(phase);});}
+ if(developmentMode){btn(p,"この評価をリセット",()=>{assessments[phase]=null;assessmentAnswers[phase]=[];if(!pre){forms.post=groups.map(g=>g.items[1+Math.floor(Math.random()*(g.items.length-1))]);reviewResult=null;reviewVisited.clear();}record("development_assessment_reset","","",phase);navigate(phase);});}
  if(assessments[phase]!==null){summary();return;}
  status.textContent=pre?"学習前評価（未提出）":"学習後評価（未提出）";
  const form=el("form",undefined,area);
  items.forEach((q,i)=>{const fs=el("fieldset",undefined,form,"review-item");el("legend",(i+1)+". "+q[0],fs);q[1].forEach((v,j)=>{const l=el("label",undefined,fs,"assessment-option"),input=el("input",undefined,l);input.type="radio";input.name="assessment-"+i;input.value=j;input.required=true;l.append(document.createTextNode(v));});});
  const submit=el("button","提出する",form);submit.type="submit";form.onsubmit=e=>{e.preventDefault();if(assessments[phase]!==null)return;const a=items.map((q,i)=>Number(form.querySelector('input[name="assessment-'+i+'"]:checked').value));const score=a.filter((v,i)=>v===items[i][2]).length;assessments[phase]=score;assessmentAnswers[phase]=a;record("assessment_"+phase,"","",JSON.stringify({score,total,answers:a,items:items.map((q,i)=>({objective:groups[i].id,variant:groups[i].items.indexOf(q),question:q[0],selected:a[i],correct:q[2],isCorrect:a[i]===q[2],reviewPage:groups[i].page}))}));summary();};
 }
+
+const applicationItems=[
+ ["unsorted_once","順番がばらばらの100件のデータから、目的の値を1回だけ探します。整列の準備を省きたい場合、どの方法が適切？",["線形探索","二分探索をそのまま実行","必ず整列してから二分探索"],0,"線形探索は整列不要です。1回だけなら整列の準備を省けます。"],
+ ["sorted_many","昇順に整列済みの1万件の配列から、何度も異なる値を探します。最悪時の比較回数を抑えたい場合は？",["線形探索","二分探索","どちらも最大比較回数は同じ"],1,"整列済み配列では二分探索の最大比較回数は対数的に増加します。"],
+ ["unsorted_many","未整列の大量のデータを繰り返し探索する予定です。方法を決めるときに考慮すべきことは？",["常に線形探索が最速","整列の費用と探索回数を比較する","整列せず二分探索すればよい"],1,"整列の準備費用を複数回の探索で補えるかを考えます。"],
+ ["first_match","整列済み配列で、目標が先頭にあると分かっています。先頭からの線形探索は何回で発見できる？",["1回","配列の長さと同じ回数","必ず二分探索より多い"],0,"先頭で一致すれば線形探索は1回で終了します。"],
+ ["descending","降順に整列済みの配列から探索します。二分探索を使うには？",["降順に合わせて左右の範囲更新を変更する","昇順とまったく同じ分岐を使う","降順では二分探索は不可能"],0,"降順の大小関係に合わせれば二分探索が可能です。"]
+];
+let applicationResult=null,reviewResult=null,reviewVisited=new Set();
+function formQuestions(p,items,onSubmit){
+ const form=el("form",undefined,p);
+ items.forEach((q,i)=>{const fs=el("fieldset",undefined,form,"review-item");el("legend",(i+1)+". "+q[0],fs);q[1].forEach((v,j)=>{const l=el("label",undefined,fs,"assessment-option"),input=el("input",undefined,l);input.type="radio";input.name="extra-"+i;input.value=j;input.required=true;l.append(document.createTextNode(v));});});
+ const submit=el("button","提出する",form);submit.type="submit";form.onsubmit=e=>{e.preventDefault();const selected=items.map((q,i)=>form.querySelector('input[name="extra-'+i+'"]:checked'));if(selected.some(x=>!x))return;onSubmit(selected.map(x=>Number(x.value)));};
+}
+function feedback(p,items,answers){
+ const score=answers.filter((v,i)=>v===items[i][2]).length;el("h3",score+" / "+items.length+" 点",p);
+ items.forEach((q,i)=>{const row=el("div",undefined,p,"review-item"),ok=answers[i]===q[2];el("strong",(i+1)+". "+q[0]+"："+(ok?"正解":"不正解"),row,ok?"good":"bad");el("p","回答："+q[1][answers[i]]+" ／ 正解："+q[1][q[2]],row);el("p",q[3],row);});return score;
+}
+function application(p){
+ el("p","データの整列状態・探索回数・目的に応じて、適切な探索方法や判断を選びましょう。全5問です。",p);
+ const area=el("div",undefined,p),items=applicationItems.map(q=>q.slice(1));
+ function paint(){area.replaceChildren();if(applicationResult){feedback(area,items,applicationResult);btn(area,"もう一度取り組む",()=>{applicationResult=null;paint();});return;}
+ formQuestions(area,items,a=>{applicationResult=a;record("application_complete","","",JSON.stringify({score:a.filter((v,i)=>v===items[i][2]).length,total:items.length,items:applicationItems.map((q,i)=>({id:q[0],selected:a[i],correct:q[3]}))}));paint();});}paint();
+}
+function missedGroups(){return assessments.post===null?[]:groups.map((g,i)=>({g,i})).filter(({i})=>assessmentAnswers.post[i]!==forms.post[i][2]);}
+function reviewAssessment(p,navigate){
+ el("p","学習後評価で誤答した分野だけを、まだ出題されていない別の問題で確認します。最初の学習後評価の得点は変更しません。",p);
+ if(assessments.post===null){el("p","先に学習後評価を提出してください。",p);btn(p,"学習後評価へ",()=>navigate("post"));return;}
+ const misses=missedGroups();if(!misses.length){el("p","学習後評価は全問正解です。再評価の対象はありません。",p,"good");btn(p,"学習結果へ",()=>navigate("results"));return;}
+ const items=misses.map(({g,i})=>g.items.find((q,j)=>j>0&&q!==forms.post[i]));
+ if(reviewResult){feedback(p,items,reviewResult.answers);el("p","初回の誤答 "+misses.length+" 問のうち、"+reviewResult.score+" 問に正解しました。",p);for(const page of [...new Set(misses.filter((x,i)=>reviewResult.answers[i]!==items[i][2]).map(x=>x.g.page))])btn(p,reviewNames[page]+"を再確認する",()=>navigate(page));btn(p,"学習結果へ",()=>navigate("results"));return;}
+ const pages=[...new Set(misses.map(x=>x.g.page))];const pending=pages.filter(page=>!reviewVisited.has(page));
+ if(pending.length&&!developmentMode){el("p","再評価の前に、以下の復習ページを確認してください。",p,"callout");for(const page of pending)btn(p,reviewNames[page]+"を復習する",()=>{record("review_recommended_page","","",JSON.stringify({page,source:"reassessment"}));navigate(page);});return;}
+ formQuestions(p,items,a=>{if(reviewResult)return;const score=a.filter((v,i)=>v===items[i][2]).length;reviewResult={answers:a,score,total:items.length};record("review_assessment_complete","","",JSON.stringify({score,total:items.length,items:misses.map(({g},i)=>({objective:g.id,question:items[i][0],variant:g.items.indexOf(items[i]),selected:a[i],correct:items[i][2],isCorrect:a[i]===items[i][2]}))}));navigate("review");});
+}
+function markReview(page){if(assessments.post!==null&&missedGroups().some(x=>x.g.page===page)&&!reviewVisited.has(page)){reviewVisited.add(page);record("review_page_visited","","",page);}}
+
 function explanation(p){el("h3","説明の自己評価",p);el("p","保存済みの自由記述を読み直し、以下の観点を自分で確認します。自動採点ではありません。",p);const saved=logs.filter(r=>r[6]==="explanation").at(-1);el("p",saved?saved[12]:"自由記述はまだ保存されていません。カード操作ページで記述してください。",p,"callout");const checks=["最初に確認する位置を書いた","一致しないときの処理を書いた","探索の終了条件を書いた","整列の必要性や理由を書いた"].map(t=>{const l=el("label",undefined,p,"assessment-option"),x=el("input",undefined,l);x.type="checkbox";l.append(document.createTextNode(t));return x;});const b=btn(p,"自己評価を保存",()=>{const answers=checks.map(x=>x.checked);record("explanation_review","","",JSON.stringify({answers,score:answers.filter(Boolean).length,total:4,explanation:saved[12]}));msg.textContent="自己評価を記録しました。";});b.disabled=!saved;const msg=el("p",undefined,p);}
-function renderPage(name,p,onNext,navigate){if(name==="race")race(p);if(name==="build")rulePage(p);if(name==="pre"||name==="post")assessment(p,name,onNext,navigate);}
-function results(p,navigate){el("h3","発展学習の記録",p);for(const [key,label] of [["race_complete","同時比較の完了"],["build_check","手順構築の検証"],["explanation_review","説明の自己評価"]])el("p",label+"："+logs.filter(r=>r[6]===key).length+"回",p);el("p","学習前："+(assessments.pre===null?"未回答":assessments.pre+"/6")+"　学習後："+(assessments.post===null?"未回答":assessments.post+"/6")+(assessments.post!==null&&assessments.pre!==null?"　得点差："+(assessments.post-assessments.pre):""),p);recommendations(p,navigate);explanation(p);}
-return {renderPage,stop:stopAdvanced,results,trace,hasPre:()=>assessments.pre!==null,hasPost:()=>assessments.post!==null};
+function renderPage(name,p,onNext,navigate){if(name==="choice")application(p);if(name==="review")reviewAssessment(p,navigate);if(name==="race")race(p);if(name==="build")rulePage(p);if(name==="pre"||name==="post")assessment(p,name,onNext,navigate);}
+function results(p,navigate){el("h3","発展学習の記録",p);for(const [key,label] of [["race_complete","同時比較の完了"],["build_check","手順構築の検証"],["explanation_review","説明の自己評価"]])el("p",label+"："+logs.filter(r=>r[6]===key).length+"回",p);el("p","学習前："+(assessments.pre===null?"未回答":assessments.pre+"/6")+"　学習後："+(assessments.post===null?"未回答":assessments.post+"/6")+(assessments.post!==null&&assessments.pre!==null?"　得点差："+(assessments.post-assessments.pre):""),p);if(applicationResult)el("p","探索方法の選択："+applicationResult.filter((v,i)=>v===applicationItems[i][3]).length+" / "+applicationItems.length+" 点",p);if(reviewResult)el("p","復習後評価："+reviewResult.score+" / "+reviewResult.total+" 点",p);recommendations(p,navigate);if(missedGroups().length)btn(p,"復習後評価へ",()=>navigate("review"));explanation(p);}
+return {renderPage,stop:stopAdvanced,results,trace,markReview,hasPre:()=>assessments.pre!==null,hasPost:()=>assessments.post!==null};
 })();
