@@ -5,7 +5,7 @@ let page="home", tutorialStep=0, tutorialDone=false, lessonDone=new Set();
 const button=(label,fn,parent)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=fn;parent.append(b);return b;};
 function panel(title,html=""){root.replaceChildren();const s=document.createElement("section");s.className="panel";const h=document.createElement("h2");h.textContent=title;s.append(h);if(html){const body=document.createElement("div");body.innerHTML=html;s.append(body);}root.append(s);return s;}
 function actions(s){const d=document.createElement("div");d.className="learning-actions";s.append(d);return d;}
-const sequence=[["pre","学習前評価","教材を見る前に現在の理解度を測定"],["tutorial","使い方","カード操作と画面の使い方"],["lesson","解説","探索アルゴリズムの仕組み"],["practice","カード操作","練習・実演・手順テスト"],["race","同時比較","探索効率の違い"],["build","手順構築","命令ブロックで手順を構築"],["debug","誤り修正","誤った探索手順を修正"],["post","学習後評価","学習後の理解度を測定"],["results","学習結果","得点・振り返り・CSV出力"]];
+const sequence=[["pre","学習前評価","教材を見る前に現在の理解度を測定"],["tutorial","使い方","カード操作と画面の使い方"],["lesson","解説","探索アルゴリズムの仕組み"],["practice","カード操作","練習・実演・手順テスト"],["race","同時比較","探索効率の違い"],["build","手順構築","命令ブロックで手順を構築"],["post","学習後評価","学習後の理解度を測定"],["results","学習結果","得点・振り返り・CSV出力"]];
 function nextBox(parent,next,message){const box=document.createElement("section");box.className="panel next-stage";const h=document.createElement("h3");h.textContent="次のステップ";const p=document.createElement("p");p.textContent=message;box.append(h,p);button("次へ："+sequence.find(x=>x[0]===next)[1],()=>navigate(next),box);parent.append(box);}
 function navigate(next){
  Advanced.stop();if(tourIndex>=0)closeTour();
@@ -14,11 +14,10 @@ function navigate(next){
  page=next;practice.hidden=next!=="practice";root.hidden=next==="practice";
  document.querySelectorAll("#navigation button").forEach(b=>{if(b.dataset.page===next)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");b.disabled=!Advanced.hasPre()&&!["home","pre"].includes(b.dataset.page);});
  if(next==="home")home();if(next==="tutorial")tutorial();if(next==="lesson")lesson();if(next==="results")results();
- if(["race","build","debug","pre","post"].includes(next)){const title=sequence.find(x=>x[0]===next)[1];Advanced.renderPage(next,panel(title),()=>navigate(next==="pre"?"tutorial":"results"));}
+ if(["race","build","pre","post"].includes(next)){const title=sequence.find(x=>x[0]===next)[1];Advanced.renderPage(next,panel(title),()=>navigate(next==="pre"?"tutorial":"results"),navigate);}
  if(next==="lesson")nextBox(root,"practice","仕組みを理解できたら、実際にカードを操作してみましょう。");
  if(next==="race")nextBox(root,"build","枚数や目標の位置を変えて効率の違いを理解したら、手順構築へ進みましょう。");
- if(next==="build")nextBox(root,"debug","線形探索・二分探索の手順を構築できたら、誤り修正に挑戦しましょう。");
- if(next==="debug")nextBox(root,"post","誤りの原因を理解して修正できたら、学習後評価へ進みましょう。");
+ if(next==="build")nextBox(root,"post","線形探索・二分探索の手順を構築し、誤りを修正できたら、学習後評価へ進みましょう。");
  window.scrollTo(0,0);
 }
 function home(){
@@ -33,7 +32,7 @@ const p=document.createElement("p");p.className="callout";p.textContent="STEP "+
 if(tutorialStep<3){const metric=document.createElement("p");metric.textContent="探す数字：31　比較回数："+Math.min(tutorialStep,2);s.append(metric);const cards=document.createElement("div");cards.className="tutorial-cards";s.append(cards);const status=document.createElement("p");status.setAttribute("role","status");tutorialData.forEach((v,i)=>{const opened=(tutorialStep>=1&&i===3)||(tutorialStep>=2&&i===5);const b=button(opened?String(v):"?",()=>{if(i===(tutorialStep===0?3:5)){tutorialStep++;tutorial();}else status.textContent="強調されたカードを選んでください。";},cards);b.setAttribute("aria-label",(i+1)+"番カード "+(opened?v:"未確認"));if(opened)b.classList.add("revealed");if(tutorialStep===2&&i===5)b.classList.add("correct");if(tutorialStep>=1&&i<3)b.classList.add("excluded");if(tutorialStep===0&&i===3||tutorialStep===1&&i===5)b.classList.add("tutorial-focus");b.disabled=opened||tutorialStep===2;});s.append(status);}
 const a=actions(s);button("最初から",()=>{tutorialStep=0;tutorial();},a);if(tutorialStep===2)button("次へ",()=>{tutorialStep=3;tutorial();},a);if(tutorialStep===3)button("カード操作画面の説明へ",()=>startTour("tutorial"),a);}
 function lesson(){const s=panel("探索アルゴリズムの解説",`<p>探索とは、データの中から目的の値を探す処理です。</p><h3>線形探索</h3><p>先頭から1つずつ確認し、一致すれば終了します。最後まで一致しなければ存在しません。整列は不要です。</p><div class="lesson-example"><span>3</span><span>7</span><span>12</span><span>18</span><span>25</span><span>31</span><span>42</span></div><p>31を探す場合：3 → 7 → 12 → 18 → 25 → 31（6回）</p><h3>二分探索</h3><p>昇順に整列したデータの中央を確認します。目標より小さければ右、大きければ左に範囲を絞ります。一致または範囲が空になったら終了します。</p><div class="lesson-example"><span>18</span><span>31</span></div><p>同じ問題では18 → 31（2回）。</p><table class="lesson-table"><thead><tr><th>項目</th><th>線形探索</th><th>二分探索</th></tr></thead><tbody><tr><td>整列</td><td>不要</td><td>必要</td></tr><tr><td>最悪時の計算量</td><td>O(n)</td><td>O(log n)</td></tr><tr><td>31枚の最大比較回数</td><td>31回</td><td>5回</td></tr></tbody></table>`);const a=actions(s);for(const [kind,label] of [["linear","線形探索を実演"],["binary","二分探索を実演"]])button(label,()=>{lessonDone.add(kind);record("lesson_demo","","",kind);$("algorithm").value=kind;$("mode").value="demo";reset();navigate("practice");},a);}
-function results(){const s=panel("学習結果");const entries=[["チュートリアル",tutorialDone?"完了":"未完了"],["解説からの実演選択",lessonDone.size+" / 2 種類"],["カード操作の終了回数",logs.filter(r=>r[6]==="success"||r[6]==="failure").length+" 回"],["自由記述の保存",logs.filter(r=>r[6]==="explanation").length+" 件"]];const table=document.createElement("table");table.className="lesson-table";entries.forEach(([k,v])=>{const tr=table.insertRow();tr.insertCell().textContent=k;tr.insertCell().textContent=v;});s.append(table);Advanced.results(s);const a=actions(s);button("CSVを保存",()=>$("export").click(),a);if(!Advanced.hasPost())button("学習後評価へ",()=>navigate("post"),a);button("ホームへ",()=>navigate("home"),a);const note=document.createElement("p");note.textContent="記録はこのページを開いている間のみ保持します。再読み込み・終了前にCSVを保存してください。";s.append(note);}
+function results(){const s=panel("学習結果");const entries=[["チュートリアル",tutorialDone?"完了":"未完了"],["解説からの実演選択",lessonDone.size+" / 2 種類"],["カード操作の終了回数",logs.filter(r=>r[6]==="success"||r[6]==="failure").length+" 回"],["自由記述の保存",logs.filter(r=>r[6]==="explanation").length+" 件"]];const table=document.createElement("table");table.className="lesson-table";entries.forEach(([k,v])=>{const tr=table.insertRow();tr.insertCell().textContent=k;tr.insertCell().textContent=v;});s.append(table);Advanced.results(s,navigate);const a=actions(s);button("CSVを保存",()=>$("export").click(),a);if(!Advanced.hasPost())button("学習後評価へ",()=>navigate("post"),a);button("ホームへ",()=>navigate("home"),a);const note=document.createElement("p");note.textContent="記録はこのページを開いている間のみ保持します。再読み込み・終了前にCSVを保存してください。";s.append(note);}
 
 // The tour is read-only: it highlights the real controls without changing the exercise.
 const tourItems=[
@@ -70,8 +69,9 @@ const tourHeader=document.createElement("h2"),tourText=document.createElement("p
 tourText.setAttribute("aria-live","polite");tourText.style.whiteSpace="pre-line";tourActions.className="learning-actions";
 tourBox.append(tourProgress,tourHeader,tourText,tourActions);document.body.append(tourBox);
 const prevTour=button("前へ",()=>showTour(tourIndex-1),tourActions);
-const nextTour=button("次へ",()=>{if(tourIndex===tourItems.length-1){const from=tourReturn;closeTour();record("practice_tour_complete");if(from==="tutorial"){tutorialDone=true;record("tutorial_complete");navigate("lesson");}}else showTour(tourIndex+1);},tourActions);
-button("説明を終了",()=>{const from=tourReturn;closeTour();if(from==="tutorial")navigate("tutorial");},tourActions);
+function completeTour(){const from=tourReturn,viewedThrough=tourIndex+1;closeTour();record("practice_tour_complete","","",JSON.stringify({viewedThrough,total:tourItems.length,early:viewedThrough<tourItems.length}));if(from==="tutorial"){tutorialDone=true;record("tutorial_complete");navigate("lesson");}}
+const nextTour=button("次へ",()=>{if(tourIndex===tourItems.length-1)completeTour();else showTour(tourIndex+1);},tourActions);
+button("説明を終了",completeTour,tourActions);
 function clearTourFocus(){if(tourFocus){tourFocus.classList.remove("practice-tour-focus");tourFocus=null;}}
 function closeTour(){clearTourFocus();tourIndex=-1;tourBox.hidden=true;document.body.classList.remove("practice-tour-active");practice.inert=false;document.getElementById("navigation").inert=false;if(tourControls){tourControls.focus({preventScroll:true});tourControls=null;}}
 function showTour(i){clearTourFocus();tourIndex=i;const [selector,title,description]=tourItems[i];const element=document.querySelector(selector);
