@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SearchAlgo - 探索アルゴリズム学習教材</title>
+<link rel="stylesheet" href="style.css">
+<script src="script.js" defer></script>
+</head>
+<body>
+<header><h1>SearchAlgo</h1><p>カードをめくって探索アルゴリズムを学ぼう</p></header>
+<main>
+<section class="panel controls" aria-label="学習設定">
+<label>アルゴリズム<select id="algorithm"><option value="linear">線形探索</option><option value="binary">二分探索</option></select></label>
+<label>学習モード<select id="mode"><option value="practice">練習</option><option value="demo">自動実演</option><option value="test">理解度テスト</option></select></label>
+<label>カード枚数<select id="count"><option>7</option><option>15</option><option>31</option></select></label>
+<button id="new">新しい問題</button><button id="reset">同じ問題をやり直す</button>
+</section>
+<section class="panel"><h2 id="heading"></h2><p id="description"></p>
+<div class="metrics"><div>探す数字<strong id="target"></strong></div><div>比較回数<strong id="comparisons">0</strong></div><div>誤操作<strong id="errors">0</strong></div></div>
+<p id="range"></p><div id="cards" class="cards" aria-label="探索カード"></div>
+<p id="message" role="status" aria-live="polite"></p>
+<div class="actions"><button id="step">1ステップ進める</button><button id="play">自動再生</button><button id="stop">停止</button><button id="hint">ヒント</button><button id="absent">見つからないと回答</button></div>
+<ol id="history" class="history"></ol></section>
+<section class="panel"><h2>探索方法を比較する</h2><p>同じ昇順データ・同じ探索対象で比較します。</p><div id="comparison"></div><button id="compare">比較結果を表示</button></section>
+<section class="panel"><h2>自分の言葉で説明しよう</h2><label for="explanation">どのような順番で探索し、どのような条件で終了するか説明してください。</label><textarea id="explanation" rows="4"></textarea><button id="save">説明を記録</button><p id="saved" role="status"></p></section>
+<section class="panel"><h2>学習記録</h2><p>操作履歴はこのページ内で保持されます。終了前にCSVを保存してください。</p><button id="export">学習記録をCSV出力</button></section>
+</main></body></html>
