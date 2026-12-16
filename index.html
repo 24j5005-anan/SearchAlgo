@@ -6,12 +6,13 @@
 <title>SearchAlgo - 探索アルゴリズム学習教材</title>
 <link rel="stylesheet" href="style.css">
 <script src="script.js" defer></script>
+<script src="advanced.js" defer></script>
 <script src="learning.js" defer></script>
 <link rel="stylesheet" href="learning.css">
 </head>
 <body>
 <header><h1>SearchAlgo</h1><p>カードをめくって探索アルゴリズムを学ぼう</p></header>
-<nav id="navigation" aria-label="学習メニュー"><button data-page="home">ホーム</button><button data-page="tutorial">使い方</button><button data-page="lesson">解説</button><button data-page="practice">カード操作</button><button data-page="quiz">確認テスト</button><button data-page="results">学習結果</button></nav>
+<nav id="navigation" aria-label="学習メニュー"><button data-page="home">ホーム</button><button data-page="tutorial">使い方</button><button data-page="lesson">解説</button><button data-page="practice">カード操作</button><button data-page="race">同時比較</button><button data-page="build">手順構築</button><button data-page="debug">誤り修正</button><button data-page="assessment">学習前後評価</button><button data-page="quiz">確認テスト</button><button data-page="results">学習結果</button></nav>
 <main>
 <div id="learning-page" hidden></div>
 <div id="practice-page" hidden>
@@ -19,15 +20,16 @@
 <label>アルゴリズム<select id="algorithm"><option value="linear">線形探索</option><option value="binary">二分探索</option></select></label>
 <label>操作モード<select id="mode"><option value="practice">練習</option><option value="demo">自動実演</option><option value="test">手順テスト</option></select></label>
 <label>カード枚数<select id="count"><option>7</option><option>15</option><option>31</option></select></label>
+<label>配置<select id="arrangement"><option value="asc">昇順</option><option value="desc">降順</option><option value="random">ランダム</option></select></label>
 <button id="new">新しい問題</button><button id="reset">同じ問題をやり直す</button>
 </section>
 <section class="panel"><h2 id="heading"></h2><p id="description"></p>
 <div class="metrics"><div>探す数字<strong id="target"></strong></div><div>比較回数<strong id="comparisons">0</strong></div><div>誤操作<strong id="errors">0</strong></div></div>
 <p id="range"></p><div id="cards" class="cards" aria-label="探索カード"></div>
 <p id="message" role="status" aria-live="polite"></p>
-<div class="actions"><button id="step">1ステップ進める</button><button id="play">自動再生</button><button id="stop">停止</button><button id="hint">ヒント</button><button id="absent">見つからないと回答</button></div>
+<div class="actions"><button id="back">1ステップ戻る</button><label>再生速度<select id="speed"><option value="1600">ゆっくり</option><option value="850" selected>標準</option><option value="350">速い</option></select></label><button id="step">1ステップ進める</button><button id="play">自動再生</button><button id="stop">停止</button><button id="hint">ヒント</button><button id="absent">見つからないと回答</button></div>
 <ol id="history" class="history"></ol></section>
-<section class="panel"><h2>探索方法を比較する</h2><p>同じ昇順データ・同じ探索対象で比較します。</p><div id="comparison"></div><button id="compare">比較結果を表示</button></section>
+<section class="panel"><h2>探索方法を比較する</h2><p>同じ整列済みデータ・同じ探索対象で比較します。ランダム配置では比較できません。</p><div id="comparison"></div><button id="compare">比較結果を表示</button></section>
 <section class="panel"><h2>自分の言葉で説明しよう</h2><label for="explanation">どのような順番で探索し、どのような条件で終了するか説明してください。</label><textarea id="explanation" rows="4"></textarea><button id="save">説明を記録</button><p id="saved" role="status"></p></section>
 <section class="panel"><h2>学習記録</h2><p>操作履歴はこのページ内で保持されます。終了前にCSVを保存してください。</p><button id="export">学習記録をCSV出力</button></section>
 </div>
