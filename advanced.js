@@ -29,28 +29,37 @@ function race(p){
  function resetRace(keepGoal=false){stopAdvanced();n=0;data=Array.from({length:Number(size.value)},(_,i)=>3*i+2);if(!keepGoal)goal=goalType.value==="random"?data[Math.floor(Math.random()*data.length)]:goalType.value==="absent"?data.at(-1)+1:goalType.value==="first"?data[0]:goalType.value==="middle"?data[Math.floor(data.length/2)]:data.at(-1);traces=["linear","binary"].map(k=>trace(data,goal,k));paint();}
  btn(a,"最初から",()=>resetRace(true));btn(a,"新しい目標",()=>resetRace());size.onchange=goalType.onchange=()=>resetRace();speed.onchange=()=>{if(clock!==null){stopAdvanced();clock=setInterval(advance,Number(speed.value));paint();}};resetRace();
 }
-const labels={first:"left  （範囲の先頭）",middle:"floor((left + right) / 2)  （中央）",stop:"return index  （発見して終了）",continue:"left = index + 1  （探索を続ける）",next:"left = index + 1  （次の位置）",right:"left = index + 1  （右側）",left:"right = index - 1  （左側）",stay:"何もしない",abort:"return -1  （途中で終了）"};
+const labels={first:"left（範囲の先頭）",middle:"Math.floor((left + right) / 2)（中央）",stop:"return index（発見して終了）",continue:"left = index + 1（探索を続ける）",next:"left = index + 1（次の位置）",right:"left = index + 1（右側）",left:"right = index - 1（左側）",stay:"何もしない",abort:"return -1（途中で終了）"};
 function rulePage(p){
- el("p","プログラムの形をした命令ブロックを選択して探索手順を構築します。間違った命令を選ぶと探索結果も変化します。実行結果から原因を考え、修正してください。",p);
+ el("p","色付きの命令ブロックを組み合わせて探索手順を構築します。大きなブロックの内側にある命令が、その関数・繰り返し・条件分岐の範囲です。選択欄を変更して実行し、結果から誤りを修正してください。",p);
  const kind=select(p,"アルゴリズム",[["linear","線形探索"],["binary","二分探索"]]);
- const block=el("div",undefined,p,"rule-blocks code-editor"),runArea=el("div",undefined,p,"actions"),out=el("div",undefined,p);let controls={};
+ const block=el("div",undefined,p,"visual-workspace"),runArea=el("div",undefined,p,"actions"),out=el("div",undefined,p);let controls={};
  function build(){
-  block.replaceChildren();out.replaceChildren();controls={};let line=0;const k=kind.value;
-  el("div",k==="linear"?"linearSearch(data, target)":"binarySearch(data, target)",block,"code-editor-title");
-  function row(depth,cls){const r=el("div",undefined,block,"code-row "+(cls||""));el("span",String(++line),r,"code-line-no");const code=el("div",undefined,r,"code-line");code.style.paddingLeft=(depth*1.2)+"em";return code;}
-  function fixed(depth,code,cls){el("code",code,row(depth,cls));}
-  function add(depth,key,prefix,choices,initial,help){const r=row(depth,"code-editable");if(prefix)el("code",prefix,r);const sel=el("select",undefined,r);sel.setAttribute("aria-label",help);for(const x of choices){const o=el("option",labels[x],sel);o.value=x;}sel.value=initial;controls[key]=sel;sel.onchange=()=>out.replaceChildren();}
-  fixed(0,"function "+(k==="linear"?"linearSearch":"binarySearch")+"(data, target) {","code-keyword");
-  fixed(1,"let left = 0;");
-  fixed(1,"let right = data.length - 1;");
-  fixed(1,"while (left <= right) {","code-keyword");
-  add(2,"pick","let index = ",["first","middle"],"first","確認する位置");
-  fixed(2,"let value = data[index];");
-  fixed(2,"if (value === target) {","code-keyword");
-  add(3,"equal","",["stop","continue"],"continue","目標と一致した場合");
-  if(k==="linear"){fixed(2,"} else {","code-keyword");add(3,"miss","",["next","stay","abort"],"stay","一致しない場合");}
-  else{fixed(2,"} else if (value < target) {","code-keyword");add(3,"less","",["left","right","stay"],"left","確認値が目標より小さい場合");fixed(2,"} else {","code-keyword");add(3,"greater","",["left","right","stay"],"right","確認値が目標より大きい場合");}
-  fixed(2,"}");fixed(1,"}");fixed(1,"return -1;  // 見つからない","code-return");fixed(0,"}");
+  block.replaceChildren();out.replaceChildren();controls={};const k=kind.value;
+  const legend=el("div",undefined,block,"visual-legend");
+  for(const [type,label] of [["function","function 関数"],["loop","while 繰り返し"],["branch","if / else 条件分岐"],["assign","let / 代入"],["return","return 終了"]])el("span",label,legend,"visual-tag visual-"+type);
+  const canvas=el("div",undefined,block,"visual-canvas");
+  function title(parent,code,caption,cls){const h=el("div",undefined,parent,cls);el("code",code,h);if(caption)el("small",caption,h);return h;}
+  function container(parent,type,code,caption,end){const shell=el("div",undefined,parent,"visual-scope visual-"+type);title(shell,code,caption,"visual-header");const body=el("div",undefined,shell,"visual-body");title(shell,"}",end,"visual-footer");return body;}
+  function fixed(parent,type,code,caption){title(parent,code,caption,"visual-command visual-"+type);}
+  function add(parent,type,key,prefix,choices,initial,help){const shell=el("div",undefined,parent,"visual-command visual-"+type+" visual-editable");el("small",help,shell);const row=el("div",undefined,shell,"visual-choice");if(prefix)el("code",prefix,row);const sel=el("select",undefined,row);sel.setAttribute("aria-label",help);for(const x of choices){const o=el("option",labels[x],sel);o.value=x;}sel.value=initial;controls[key]=sel;
+   function updateType(){if(key==="equal"||key==="miss"){shell.classList.toggle("visual-return",sel.value==="stop"||sel.value==="abort");shell.classList.toggle("visual-assign",sel.value!=="stop"&&sel.value!=="abort");}}
+   updateType();sel.onchange=()=>{updateType();out.replaceChildren();};
+  }
+  const fn=container(canvas,"function","function "+(k==="linear"?"linearSearch":"binarySearch")+"(data, target) {","関数：探索処理の全体","function の終わり");
+  fixed(fn,"assign","let left = 0;","探索範囲の先頭を初期化");
+  fixed(fn,"assign","let right = data.length - 1;","探索範囲の末尾を初期化");
+  const loop=container(fn,"loop","while (left <= right) {","候補が残っている間、繰り返す","while の終わり");
+  add(loop,"assign","pick","let index =",["first","middle"],"first","確認する位置を選ぶ");
+  fixed(loop,"assign","let value = data[index];","カードの値を取得");
+  const chain=el("div",undefined,loop,"visual-branch-chain");
+  function branch(code,caption){const arm=el("div",undefined,chain,"visual-arm");title(arm,code,caption,"visual-header");return el("div",undefined,arm,"visual-body");}
+  const equal=branch("if (value === target) {","目標値と一致した場合");
+  add(equal,"assign","equal","",["stop","continue"],"continue","一致したときの命令");
+  if(k==="linear"){const other=branch("} else {","一致しなかった場合");add(other,"assign","miss","",["next","stay","abort"],"stay","一致しないときの命令");}
+  else{const less=branch("} else if (value < target) {","確認値が目標より小さい場合");add(less,"assign","less","",["left","right","stay"],"left","探索範囲の更新");const greater=branch("} else {","確認値が目標より大きい場合");add(greater,"assign","greater","",["left","right","stay"],"right","探索範囲の更新");}
+  title(chain,"}","if / else の終わり","visual-footer");
+  fixed(fn,"return","return -1;","while を抜けた後：見つからない");
  }
  kind.onchange=build;build();
  btn(runArea,"実行して検証",()=>{out.replaceChildren();const k=kind.value,rules=Object.fromEntries(Object.entries(controls).map(([key,s])=>[key,s.value]));
